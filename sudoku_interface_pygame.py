@@ -95,11 +95,17 @@ class SudokuGame:
         self.selected = None
         self.status = "Novo jogo gerado! Clique em uma célula editável e digite 1-9."
 
-    def solve(self):
-        """Resolve o Sudoku chamando resolvendo_sudoku (não altera fixos, mas preenche tudo)."""
-        temp_grid = [row[:] for row in self.grid]  # Cópia para segurança
+        def solve(self):
+        """Resolve o tabuleiro utilizando backtracking."""
+        if any(self.has_conflict(r, c)
+               for r in range(9) for c in range(9)):
+            self.status = "Corrija os conflitos antes de resolver."
+            return
+
+        temp_grid = np.array(self.grid, dtype=int)
+
         if resolvendo_sudoku(temp_grid):
-            self.grid = temp_grid
+            self.grid = temp_grid.tolist()
             self.status = "Sudoku resolvido automaticamente!"
         else:
             self.status = "Não foi possível resolver este Sudoku."
@@ -112,17 +118,25 @@ class SudokuGame:
                     self.grid[r][c] = 0
         self.status = "Células editáveis limpas."
 
-    def verify(self):
-        """Verifica se há conflitos e se está completo."""
-        is_valid = verificar_sudoku(self.grid)
-        is_filled = all(self.grid[r][c] != 0 for r in range(9) for c in range(9))
+        def verify(self):
+        """Verifica se o tabuleiro está completo e sem conflitos."""
+        is_valid = not any(
+            self.has_conflict(r, c)
+            for r in range(9) for c in range(9)
+        )
+
+        is_filled = all(
+            self.grid[r][c] != 0
+            for r in range(9) for c in range(9)
+        )
+
         if is_valid:
             if is_filled:
-                self.status = "Parabéns! Sudoku completado corretamente! 🎉"
+                self.status = "Parabéns! Sudoku completado corretamente!"
             else:
-                self.status = "Sem conflitos. Continue preenchendo! ✅"
+                self.status = "Sem conflitos. Continue preenchendo!"
         else:
-            self.status = "Há conflitos! Verifique as células em vermelho. ❌"
+            self.status = "Há conflitos! Verifique as células em vermelho."
 
     def set_cell(self, row, col, num):
         """Define um número em uma célula editável."""
